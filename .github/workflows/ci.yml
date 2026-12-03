@@ -4,6 +4,14 @@ on:
     push:
         branches: [main, master, 0.x]
     pull_request:
+    workflow_call:
+        inputs:
+            ref:
+                type: string
+                required: true
+            patch:
+                type: string
+                required: true
 
 permissions:
     contents: read
@@ -37,6 +45,19 @@ jobs:
             DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/laravel
         steps:
             - uses: actions/checkout@v7
+              with:
+                  ref: ${{ inputs.ref || github.sha }}
+                  persist-credentials: false
+
+            - uses: actions/download-artifact@v8
+              if: ${{ inputs.patch != '' }}
+              with:
+                  name: ${{ inputs.patch }}
+                  path: ${{ runner.temp }}/ci-autofix
+
+            - name: Apply the proposed fix
+              if: ${{ inputs.patch != '' }}
+              run: git apply --index "$RUNNER_TEMP/ci-autofix/fix.patch"
 
             - uses: dtolnay/rust-toolchain@stable
               with:
@@ -46,6 +67,7 @@ jobs:
               run: cargo fmt --check
 
             - uses: Swatinem/rust-cache@v2
+              if: ${{ inputs.patch == '' }}
               with:
                   cache-on-failure: true
 
@@ -60,11 +82,25 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v7
+              with:
+                  ref: ${{ inputs.ref || github.sha }}
+                  persist-credentials: false
+
+            - uses: actions/download-artifact@v8
+              if: ${{ inputs.patch != '' }}
+              with:
+                  name: ${{ inputs.patch }}
+                  path: ${{ runner.temp }}/ci-autofix
+
+            - name: Apply the proposed fix
+              if: ${{ inputs.patch != '' }}
+              run: git apply --index "$RUNNER_TEMP/ci-autofix/fix.patch"
 
             - uses: actions/setup-node@v7
               with:
                   node-version: 24
-                  cache: npm
+                  cache: ${{ inputs.patch == '' && 'npm' || '' }}
+                  package-manager-cache: ${{ inputs.patch == '' }}
 
             - name: Install dependencies
               run: npm ci
