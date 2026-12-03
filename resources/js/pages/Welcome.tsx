@@ -29,6 +29,12 @@ export default function Welcome({ laravelVersion }: Props) {
                     >
                         Notes
                     </Link>
+                    <Link
+                        href="/posts"
+                        className="text-[11px] font-medium text-zinc-700 underline decoration-zinc-500/30 underline-offset-4 hover:decoration-zinc-500"
+                    >
+                        Blog
+                    </Link>
                     <a
                         href={docs}
                         target="_blank"
